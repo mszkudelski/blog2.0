@@ -1,21 +1,19 @@
-const { exec } = require('child_process');
+const {exec} = require('child_process');
 const util = require('util');
 const execPromise = util.promisify(exec);
 const rsort = require('semver/functions/rsort');
 const inc = require('semver/functions/inc');
-const { labelPriority } = require('./labelUtils.cjs');
+const {labelPriority} = require('./labelUtils.cjs');
 const core = require('@actions/core');
 
 const prNumberArg = process.argv[2];
 
 async function getCurrentVersionFromGitTag() {
-    const { stdout } = await execPromise('git tag -l');
+    const {stdout} = await execPromise('git tag -l');
     const tags = stdout.split('\n').filter(Boolean);
 
-    const filteredVersions = tags.reduce((acc, tag) => {
-        const match = tag.match(/[0-9]+\.[0-9]+\.[0-9]+/);
-        return match ? [...acc, match[0]] : acc;
-    }, []);
+    const filteredVersions = tags.filter((tag) =>
+        tag.match(/[0-9]+\.[0-9]+\.[0-9]+/), []);
 
     const sortedVersions = rsort(filteredVersions);
 
@@ -24,7 +22,7 @@ async function getCurrentVersionFromGitTag() {
 
 function determineVersionLabel(labels) {
     return labels.reduce((acc, label) => {
-        if ((!acc || labelPriority[label.name] >= labelPriority[acc]) && ['patch', 'minor', 'major'].includes(label.name)) {
+        if ((!acc || labelPriority[label.name] >= labelPriority[acc]) && versionLabels.includes(label.name)) {
             return label.name;
         }
         return acc;
@@ -43,7 +41,7 @@ async function getNextVersion(prNumber) {
     core.info(`Starting process of versioning for PR nr: ${prNumber}`);
 
     try {
-        const { stdout } = await execPromise(`gh pr view ${prNumber} --json labels`);
+        const {stdout} = await execPromise(`gh pr view ${prNumber} --json labels`);
         const prLabels = JSON.parse(stdout).labels;
 
         core.info(`PR labels: ${prLabels.map(label => label.name).join(', ')}`);
@@ -64,7 +62,7 @@ async function getNextVersion(prNumber) {
             version = '0.1.0';
         }
 
-        await execPromise(`gh release create ${version} -t ${version} --generate-notes`);
+        // await execPromise(`gh release create ${version} -t ${version} --generate-notes`);
         core.info('Github Release created with version: ' + version);
 
         return version;
